@@ -1,0 +1,50 @@
+version: '3.9'
+
+services:
+  mongo:
+    image: mongo:6
+    container_name: gb-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  api:
+    build:
+      context: ./api
+      target: dev
+    container_name: gb-api
+    environment:
+      # Compose .env file peut override
+      - MONGO_URL=mongodb://mongo:27017/phygame
+      - PORT=3000
+      - NODE_ENV=development
+    command: npm run start:dev
+    volumes:
+      - ./api:/app
+      - /app/node_modules
+    ports:
+      - "3000:3000"
+    depends_on:
+      - mongo
+
+  web:
+    build:
+      context: ./web
+      target: dev
+    container_name: gb-web
+    environment:
+      - NODE_ENV=development
+      # pour fetch côté browser: REACT_APP_API_URL vide => CRA proxy /api (si configuré)
+      # sinon donne: REACT_APP_API_URL=http://localhost:3000/api
+    volumes:
+      - ./web:/app
+      - /app/node_modules
+    ports:
+      - "3001:3001"
+    depends_on:
+      - api
+
+volumes:
+  mongo_data:
